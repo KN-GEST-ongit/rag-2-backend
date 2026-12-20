@@ -30,7 +30,18 @@ public class AiOfficialModelsProvider(
             return null;
 
         var officialNames = GetOfficialNames(GetCachedRoutes());
-        return officialNames.FirstOrDefault(m => string.Equals(m, modelName, StringComparison.OrdinalIgnoreCase));
+        if (officialNames.TryGetValue(modelName, out var canonical))
+            return canonical;
+
+        var lastDash = modelName.LastIndexOf('-');
+        if (lastDash > 0)
+        {
+            var suffix = modelName[(lastDash + 1)..];
+            if (officialNames.TryGetValue(suffix, out var suffixCanonical))
+                return suffixCanonical;
+        }
+
+        return null;
     }
 
     private async Task<IReadOnlyList<Rag2AiRouteInfo>> GetRoutesCachedAsync(CancellationToken cancellationToken)
@@ -61,7 +72,7 @@ public class AiOfficialModelsProvider(
         return JsonConvert.DeserializeObject<List<Rag2AiRouteInfo>>(cachedJson!) ?? [];
     }
 
-    private HashSet<string> GetOfficialNames(IReadOnlyList<Rag2AiRouteInfo> routes) =>
+    private Dictionary<string, string> GetOfficialNames(IReadOnlyList<Rag2AiRouteInfo> routes) =>
         Rag2AiRouteParser.BuildOfficialModelNames(routes, GetFallbackModels());
 
     private string GetRoutesCacheKey() =>

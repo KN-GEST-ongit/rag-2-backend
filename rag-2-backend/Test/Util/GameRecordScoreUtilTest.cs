@@ -145,6 +145,68 @@ public class GameRecordScoreUtilTest
     }
 
     [Fact]
+    public void Resolve_ShouldPreferRequestPrimaryScore_EvenWithoutValues()
+    {
+        var request = new GameRecordRequest
+        {
+            GameName = "happyjump",
+            OutputSpec = "spec",
+            Players = [],
+            Values = [],
+            PrimaryScore = 52
+        };
+
+        var (primaryScore, _, _) = GameRecordScoreUtil.Resolve(request);
+
+        Assert.Equal(52, primaryScore);
+    }
+
+    [Fact]
+    public void Resolve_ShouldPreferRequestPrimaryScore_OverLastState()
+    {
+        var request = new GameRecordRequest
+        {
+            GameName = "happyjump",
+            OutputSpec = "spec",
+            Players = [],
+            Values = [new GameRecordValue { State = new { score = 3 } }],
+            PrimaryScore = 52
+        };
+
+        var (primaryScore, _, _) = GameRecordScoreUtil.Resolve(request);
+
+        Assert.Equal(52, primaryScore);
+    }
+
+    [Fact]
+    public void Resolve_ShouldUseRequestModelName_WhenPlayersHaveNone()
+    {
+        var request = new GameRecordRequest
+        {
+            GameName = "flappybird",
+            OutputSpec = "spec",
+            Players =
+            [
+                new Player
+                {
+                    Id = 0,
+                    Name = "Player 1",
+                    IsObligatory = true,
+                    IsActive = true,
+                    PlayerType = PlayerType.Socket
+                }
+            ],
+            Values = [],
+            ModelName = "flappybird-ppo"
+        };
+
+        var (_, controlSource, modelName) = GameRecordScoreUtil.Resolve(request);
+
+        Assert.Equal(ControlSource.AI, controlSource);
+        Assert.Equal("flappybird-ppo", modelName);
+    }
+
+    [Fact]
     public void Resolve_ShouldUseBot_WhenOnlyActiveSocketPlayer()
     {
         var request = new GameRecordRequest

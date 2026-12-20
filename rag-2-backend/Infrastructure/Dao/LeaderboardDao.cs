@@ -90,10 +90,10 @@ public class LeaderboardDao(DatabaseContext dbContext, LeaderboardUtil leaderboa
 
     private string ResolveAiLeaderboardName(GameRecord record)
     {
-        if (string.IsNullOrEmpty(record.ModelName))
+        if (string.IsNullOrEmpty(record.ModelName) || record.ModelName == GameRecordScoreUtil.BotModelName)
             return GameRecordScoreUtil.BotModelName;
 
-        return leaderboardUtil.ResolveModelName(record.ModelName) ?? record.ModelName;
+        return leaderboardUtil.ResolveModelName(record.ModelName) ?? $"{record.User.Name} (custom model)";
     }
 
     private static bool IsWholeNumber(double score) => Math.Abs(score % 1) < 0.000001;

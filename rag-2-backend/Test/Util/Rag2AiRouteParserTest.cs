@@ -31,15 +31,24 @@ public class Rag2AiRouteParserTest
         var routes = new[] { new Rag2AiRouteInfo { Path = "/flappybird-ppo/", Name = "PPO" } };
         var names = Rag2AiRouteParser.BuildOfficialModelNames(routes, ["flappybird-trpo"]);
 
-        Assert.Contains("flappybird-ppo", names);
-        Assert.Contains("PPO", names);
-        Assert.Contains("flappybird-trpo", names);
+        Assert.True(names.ContainsKey("flappybird-ppo"));
+        Assert.True(names.ContainsKey("PPO"));
+        Assert.True(names.ContainsKey("flappybird-trpo"));
+    }
+
+    [Fact]
+    public void BuildOfficialModelNames_ShouldMapPathToCanonicalName()
+    {
+        var routes = new[] { new Rag2AiRouteInfo { Path = "/flappybird-ppo/", Name = "PPO" } };
+        var names = Rag2AiRouteParser.BuildOfficialModelNames(routes, []);
+
+        Assert.Equal("PPO", names["flappybird-ppo"]);
     }
 
     [Fact]
     public void BuildOfficialModelNames_ShouldMatchCaseInsensitive()
     {
         var names = Rag2AiRouteParser.BuildOfficialModelNames([], ["flappybird-ppo"]);
-        Assert.True(names.Contains("FlappyBird-PPO"));
+        Assert.True(names.ContainsKey("FlappyBird-PPO"));
     }
 }

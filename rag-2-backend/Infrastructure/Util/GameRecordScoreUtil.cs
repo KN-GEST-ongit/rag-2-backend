@@ -18,13 +18,16 @@ public static class GameRecordScoreUtil
         GameRecordRequest request
     )
     {
-        var primaryScore = TryExtractScoreFromValues(request.Values);
-        var (controlSource, modelName) = ResolveControlSource(request.Players);
+        var primaryScore = request.PrimaryScore is { } score && double.IsFinite(score)
+            ? score
+            : TryExtractScoreFromValues(request.Values);
+        var (controlSource, modelName) = ResolveControlSource(request.Players, request.ModelName);
         return (primaryScore, controlSource, modelName);
     }
 
     private static (ControlSource ControlSource, string? ModelName) ResolveControlSource(
-        List<Player> players
+        List<Player> players,
+        string? requestModelName
     )
     {
         var activePlayers = players.Where(p => p.IsActive).ToList();
@@ -35,17 +38,17 @@ public static class GameRecordScoreUtil
         var hasSocket = activePlayers.Any(p => p.PlayerType == PlayerType.Socket);
 
         if (hasSocket && !hasKeyboard)
-            return (ControlSource.AI, ResolveSocketModelName(activePlayers));
+            return (ControlSource.AI, ResolveSocketModelName(activePlayers, requestModelName));
 
         return (ControlSource.Human, null);
     }
 
-    private static string ResolveSocketModelName(List<Player> activePlayers)
+    private static string ResolveSocketModelName(List<Player> activePlayers, string? requestModelName)
     {
         var modelName = activePlayers
             .Where(p => p.PlayerType == PlayerType.Socket)
             .Select(p => p.ModelName?.Trim())
-            .FirstOrDefault(name => !string.IsNullOrEmpty(name));
+            .FirstOrDefault(name => !string.IsNullOrEmpty(name)) ?? requestModelName?.Trim();
 
         return string.IsNullOrEmpty(modelName) ? BotModelName : modelName;
     }
