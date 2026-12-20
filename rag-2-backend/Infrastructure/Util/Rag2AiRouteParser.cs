@@ -20,27 +20,35 @@ public static class Rag2AiRouteParser
         }
     }
 
-    public static HashSet<string> BuildOfficialModelNames(
+    public static Dictionary<string, string> BuildOfficialModelNames(
         IEnumerable<Rag2AiRouteInfo> routes,
         IEnumerable<string> fallbackModels
     )
     {
-        var names = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+        var names = new Dictionary<string, string>(StringComparer.OrdinalIgnoreCase);
 
         foreach (var fallback in fallbackModels)
         {
             if (!string.IsNullOrWhiteSpace(fallback))
-                names.Add(fallback.Trim());
+                names.TryAdd(fallback.Trim(), fallback.Trim());
         }
 
         foreach (var route in routes)
         {
+            var canonicalName = route.Name?.Trim();
+            if (string.IsNullOrWhiteSpace(canonicalName))
+                continue;
+
+            names.TryAdd(canonicalName, canonicalName);
+
             var pathId = NormalizePath(route.Path);
             if (!string.IsNullOrWhiteSpace(pathId))
-                names.Add(pathId);
-
-            if (!string.IsNullOrWhiteSpace(route.Name))
-                names.Add(route.Name.Trim());
+            {
+                names.TryAdd(pathId, canonicalName);
+                var lastSegment = pathId.Split('/').Last();
+                if (!string.IsNullOrWhiteSpace(lastSegment))
+                    names.TryAdd(lastSegment, canonicalName);
+            }
         }
 
         return names;

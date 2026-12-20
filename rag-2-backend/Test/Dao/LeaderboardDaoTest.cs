@@ -130,7 +130,7 @@ public class LeaderboardDaoTests
         );
 
         Assert.Single(result);
-        Assert.Equal("my-local-bot", result[0].Name);
+        Assert.Equal("Alice (custom model)", result[0].Name);
     }
 
     [Fact]
